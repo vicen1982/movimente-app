@@ -3,6 +3,9 @@ import { supabase } from '../../lib/supabase'
 import { Dumbbell, Plus, Search, X } from 'lucide-react'
 import NuevoEjercicioModal from '../../components/layout/NuevoEjercicioModal'
 import EditarEjercicioModal from '../../components/layout/EditarEjercicioModal'
+import FichaEjercicioModal from '../../components/ejercicios/FichaEjercicioModal'
+import MapaAnatomico from '../../components/ejercicios/MapaAnatomico'
+import { normalizarMusculos, MUSCULOS_POR_GRUPO } from '../../lib/musculos'
 
 const COLORES_GRUPO = {
   pecho: 'bg-pecho',
@@ -34,6 +37,7 @@ export default function Ejercicios() {
   const [grupoActivo, setGrupoActivo] = useState('todos')
   const [modalAbierto, setModalAbierto] = useState(false)
   const [ejercicioEditando, setEjercicioEditando] = useState(null)
+  const [ejercicioViendo, setEjercicioViendo] = useState(null)
 
   useEffect(() => {
     cargarEjercicios()
@@ -166,34 +170,42 @@ export default function Ejercicios() {
       {/* Lista (cada card abre el modal de editar) */}
       {!loading && !error && ejerciciosFiltrados.length > 0 && (
         <div className="space-y-2">
-          {ejerciciosFiltrados.map((ej) => (
-            <button
-              key={ej.id}
-              onClick={() => setEjercicioEditando(ej)}
-              className="card flex items-center gap-4 hover:border-primary transition-colors w-full text-left"
-            >
-              {ej.imagen_url ? (
-                <img
-                  src={ej.imagen_url}
-                  alt={ej.nombre}
-                  className="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-border"
-                />
-              ) : (
-                <div
-                  className={`w-12 h-12 ${COLORES_GRUPO[ej.grupo_muscular] || 'bg-border'} rounded-xl flex items-center justify-center flex-shrink-0`}
-                >
-                  <Dumbbell size={20} className="text-text" />
+          {ejerciciosFiltrados.map((ej) => {
+            const musculos = normalizarMusculos(ej.muscles).length
+              ? normalizarMusculos(ej.muscles)
+              : MUSCULOS_POR_GRUPO[ej.grupo_muscular] || []
+
+            return (
+              <button
+                key={ej.id}
+                onClick={() => setEjercicioViendo(ej)}
+                className="card flex items-center gap-4 hover:border-primary transition-colors w-full text-left"
+              >
+                {ej.imagen_url ? (
+                  <img
+                    src={ej.imagen_url}
+                    alt={ej.nombre}
+                    className="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-border"
+                  />
+                ) : musculos.length > 0 ? (
+                  <div className="w-12 h-12 rounded-xl bg-bg border border-border flex-shrink-0 overflow-hidden">
+                    <MapaAnatomico musculos={musculos} zoom className="w-full h-full" />
+                  </div>
+                ) : (
+                  <div
+                    className={`w-12 h-12 ${COLORES_GRUPO[ej.grupo_muscular] || 'bg-border'} rounded-xl flex items-center justify-center flex-shrink-0`}
+                  >
+                    <Dumbbell size={20} className="text-text" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{ej.nombre}</p>
+                  <p className="text-xs text-text-muted capitalize">{ej.grupo_muscular}</p>
                 </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="font-medium truncate">{ej.nombre}</p>
-                <p className="text-xs text-text-muted capitalize">
-                  {ej.grupo_muscular}
-                </p>
-              </div>
-              <span className="text-text-muted">›</span>
-            </button>
-          ))}
+                <span className="text-text-muted">›</span>
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -202,6 +214,17 @@ export default function Ejercicios() {
         <NuevoEjercicioModal
           onClose={() => setModalAbierto(false)}
           onCreado={handleEjercicioCreado}
+        />
+      )}
+
+      {ejercicioViendo && (
+        <FichaEjercicioModal
+          ejercicio={ejercicioViendo}
+          onClose={() => setEjercicioViendo(null)}
+          onEditar={() => {
+            setEjercicioEditando(ejercicioViendo)
+            setEjercicioViendo(null)
+          }}
         />
       )}
 
