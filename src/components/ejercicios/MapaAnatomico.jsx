@@ -29,9 +29,9 @@ const FRENTE = {
   },
   deltoides: {
     path:
-      'M 72 78 C 64 76, 56 81, 52 91 C 49 100, 50 110, 54 116 ' +
-      'C 58 110, 61 99, 66 91 C 69 85, 71 81, 72 78 Z',
-    box: [42, 66, 158, 126],
+      'M 73 77 C 62 76, 55 84, 52 96 C 49 108, 50 120, 56 128 ' +
+      'C 62 122, 66 110, 69 98 C 71 89, 73 82, 73 77 Z',
+    box: [44, 68, 156, 134],
   },
   pectoral: {
     path:
@@ -94,9 +94,9 @@ const ESPALDA = {
   },
   deltoides: {
     path:
-      'M 72 78 C 64 76, 56 81, 52 91 C 49 100, 50 110, 54 116 ' +
-      'C 58 110, 61 99, 66 91 C 69 85, 71 81, 72 78 Z',
-    box: [42, 66, 158, 126],
+      'M 73 77 C 62 76, 55 84, 52 96 C 49 108, 50 120, 56 128 ' +
+      'C 62 122, 66 110, 69 98 C 71 89, 73 82, 73 77 Z',
+    box: [44, 68, 156, 134],
   },
   romboides: {
     path: 'M 100 91 C 93 95, 87 103, 84 114 C 89 122, 95 127, 100 129 Z',
@@ -158,10 +158,15 @@ const SIN_SUPERFICIE = {
   cardio: { icono: Heart, texto: 'Trabajo cardiovascular' },
 }
 
+// El musculo principal (primero de la lista) manda sobre el conteo: de nada
+// sirve mostrar la espalda en una sentadilla si el cuadriceps, que es lo que
+// mas trabaja, queda del otro lado y no se ve.
 function elegirVista(musculos) {
-  const enFrente = musculos.filter((m) => FRENTE[m]).length
-  const enEspalda = musculos.filter((m) => ESPALDA[m]).length
-  return enEspalda > enFrente ? 'espalda' : 'frente'
+  const principal = musculos[0]
+  const puntaje = (mapa) =>
+    musculos.filter((m) => mapa[m]).length + (principal && mapa[principal] ? 100 : 0)
+
+  return puntaje(ESPALDA) > puntaje(FRENTE) ? 'espalda' : 'frente'
 }
 
 // Une los boxes de los músculos activos para recortar el viewBox en miniaturas

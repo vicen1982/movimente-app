@@ -147,8 +147,10 @@ export async function cargarCatalogo() {
 
 // Datos de referencia de un ejercicio: fotos, instrucciones y músculos ya
 // traducidos a nuestro vocabulario cerrado.
-export async function obtenerReferencia(nombreEjercicio) {
-  const idDb = buscarIdDb(nombreEjercicio)
+// Acepta el nombre en español o, mejor, el id exacto del catálogo cuando el
+// ejercicio ya lo trae cargado (columna db_id): así se saltea el matching.
+export async function obtenerReferencia(nombreEjercicio, idDbExplicito = null) {
+  const idDb = idDbExplicito || buscarIdDb(nombreEjercicio)
   if (!idDb) return null
 
   const catalogo = await cargarCatalogo()

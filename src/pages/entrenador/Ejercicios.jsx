@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Dumbbell, Plus, Search, X } from 'lucide-react'
+import { Dumbbell, Plus, Search, X, LibraryBig } from 'lucide-react'
 import NuevoEjercicioModal from '../../components/layout/NuevoEjercicioModal'
 import EditarEjercicioModal from '../../components/layout/EditarEjercicioModal'
 import FichaEjercicioModal from '../../components/ejercicios/FichaEjercicioModal'
@@ -30,6 +31,7 @@ const GRUPOS = [
 ]
 
 export default function Ejercicios() {
+  const navigate = useNavigate()
   const [ejercicios, setEjercicios] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -93,12 +95,22 @@ export default function Ejercicios() {
           <p className="text-sm text-text-muted">Biblioteca</p>
           <h1 className="text-2xl font-serif font-bold mt-1">Ejercicios</h1>
         </div>
-        <button
-          onClick={() => setModalAbierto(true)}
-          className="bg-primary text-white p-2 rounded-lg hover:opacity-90 transition-opacity"
-        >
-          <Plus size={20} />
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => navigate('/ejercicios/importar')}
+            className="bg-surface border border-border text-text-muted p-2 rounded-lg hover:border-primary hover:text-primary transition-colors"
+            title="Agregar desde el catálogo"
+          >
+            <LibraryBig size={20} />
+          </button>
+          <button
+            onClick={() => setModalAbierto(true)}
+            className="bg-primary text-white p-2 rounded-lg hover:opacity-90 transition-opacity"
+            title="Crear ejercicio"
+          >
+            <Plus size={20} />
+          </button>
+        </div>
       </div>
 
       {/* Buscador */}

@@ -13,6 +13,7 @@ import Entrenar from './pages/socio/Entrenar'
 import Progreso from './pages/socio/Progreso'
 import ProgresoSocio from './pages/entrenador/ProgresoSocio'
 import EvaluacionesSocio from './pages/entrenador/EvaluacionesSocio'
+import ImportarEjercicios from './pages/entrenador/ImportarEjercicios'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/dashboard" element={<DashboardEntrenador />} />
           <Route path="/ejercicios" element={<Ejercicios />} />
+          <Route path="/ejercicios/importar" element={<ImportarEjercicios />} />
           <Route path="/rutinas" element={<Rutinas />} />
           <Route path="/rutinas/:id" element={<DetalleRutina />} />
           <Route path="/socios" element={<Socios />} />

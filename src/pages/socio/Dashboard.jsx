@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Dumbbell, ClipboardList, Play, StickyNote } from 'lucide-react'
+import { Dumbbell, ClipboardList, Play, StickyNote, Eye } from 'lucide-react'
+import FichaEjercicioModal from '../../components/ejercicios/FichaEjercicioModal'
+import MapaAnatomico from '../../components/ejercicios/MapaAnatomico'
+import { normalizarMusculos, MUSCULOS_POR_GRUPO } from '../../lib/musculos'
 
 const COLORES_GRUPO = {
   pecho: 'bg-pecho',
@@ -30,6 +33,7 @@ export default function DashboardSocio() {
   const [ejercicios, setEjercicios] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [ejercicioViendo, setEjercicioViendo] = useState(null)
 
   useEffect(() => {
     if (profile?.id) cargarMisRutinas()
@@ -179,8 +183,17 @@ export default function DashboardSocio() {
         </div>
       ) : (
         <div className="space-y-2 mb-6">
-          {ejercicios.map((re, idx) => (
-            <div key={re.id} className="card flex items-center gap-3">
+          {ejercicios.map((re, idx) => {
+            const musculos = normalizarMusculos(re.ejercicio?.muscles).length
+              ? normalizarMusculos(re.ejercicio.muscles)
+              : MUSCULOS_POR_GRUPO[re.ejercicio?.grupo_muscular] || []
+
+            return (
+            <button
+              key={re.id}
+              onClick={() => re.ejercicio && setEjercicioViendo(re.ejercicio)}
+              className="card flex items-center gap-3 w-full text-left hover:border-primary transition-colors"
+            >
               <span className="text-text-muted text-sm font-medium w-5 text-center">
                 {idx + 1}
               </span>
@@ -190,6 +203,10 @@ export default function DashboardSocio() {
                   alt={re.ejercicio.nombre}
                   className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-border"
                 />
+              ) : musculos.length > 0 ? (
+                <div className="w-10 h-10 rounded-lg bg-bg border border-border flex-shrink-0 overflow-hidden">
+                  <MapaAnatomico musculos={musculos} zoom className="w-full h-full" />
+                </div>
               ) : (
                 <div className={`w-10 h-10 ${COLORES_GRUPO[re.ejercicio?.grupo_muscular]} rounded-lg flex items-center justify-center flex-shrink-0`}>
                   <Dumbbell size={16} className="text-text" />
@@ -209,8 +226,10 @@ export default function DashboardSocio() {
                   </p>
                 )}
               </div>
-            </div>
-          ))}
+              <Eye size={16} className="text-text-muted flex-shrink-0" />
+            </button>
+            )
+          })}
         </div>
       )}
 
@@ -222,6 +241,13 @@ export default function DashboardSocio() {
           <Play size={18} />
           Empezar entrenamiento
         </button>
+      )}
+
+      {ejercicioViendo && (
+        <FichaEjercicioModal
+          ejercicio={ejercicioViendo}
+          onClose={() => setEjercicioViendo(null)}
+        />
       )}
     </div>
   )

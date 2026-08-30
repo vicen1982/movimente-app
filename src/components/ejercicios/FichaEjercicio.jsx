@@ -3,7 +3,8 @@ import { obtenerReferencia } from '../../lib/exerciseDb'
 import { etiquetaMusculo, normalizarMusculos, MUSCULOS_POR_GRUPO } from '../../lib/musculos'
 import MapaAnatomico from './MapaAnatomico'
 import ImagenEjecucion from './ImagenEjecucion'
-import { AlertTriangle, Info, ChevronDown } from 'lucide-react'
+import { NOTA_ESCALADO } from '../../lib/catalogoEjercicios'
+import { AlertTriangle, Info, ChevronDown, TrendingDown, TrendingUp, Lightbulb } from 'lucide-react'
 
 // Une los músculos guardados en la ficha con los que aporta el catálogo.
 // Prioridad: lo que cargó el entrenador > catálogo > grupo muscular de la app.
@@ -12,6 +13,56 @@ function resolverMusculos(ejercicio, referencia) {
   if (propios.length > 0) return propios
   if (referencia?.musculos?.length > 0) return referencia.musculos
   return MUSCULOS_POR_GRUPO[ejercicio?.grupo_muscular] || []
+}
+
+// Una regresion o progresion. Se despliega para mostrar el porque y la foto:
+// colapsada por defecto porque un ejercicio puede tener hasta 3 de cada lado.
+function Variante({ variante, tono }) {
+  const [abierta, setAbierta] = useState(false)
+  const [frames, setFrames] = useState(null)
+
+  useEffect(() => {
+    if (!abierta || frames) return
+    let vigente = true
+    obtenerReferencia(variante.nombre, variante.dbId)
+      .then((ref) => vigente && setFrames(ref?.frames || []))
+      .catch(() => vigente && setFrames([]))
+    return () => {
+      vigente = false
+    }
+  }, [abierta, frames, variante.nombre, variante.dbId])
+
+  return (
+    <div className={`rounded-xl border overflow-hidden ${tono.borde}`}>
+      <button
+        onClick={() => setAbierta((v) => !v)}
+        className={`w-full flex items-center gap-2 px-3 py-2.5 text-left ${tono.fondo}`}
+      >
+        <span className="flex-1 text-sm font-medium">{variante.nombre}</span>
+        <ChevronDown
+          size={15}
+          className={`flex-shrink-0 transition-transform ${abierta ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {abierta && (
+        <div className="p-3 bg-surface border-t border-border">
+          {frames === null ? (
+            <div className="h-32 flex items-center justify-center">
+              <div className="w-5 h-5 border-2 border-border border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : (
+            <ImagenEjecucion
+              frames={frames}
+              alt={variante.nombre}
+              className="h-32 rounded-lg border border-border mb-2.5"
+            />
+          )}
+          <p className="text-xs text-text-muted leading-relaxed">{variante.descripcion}</p>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export default function FichaEjercicio({ ejercicio }) {
@@ -23,7 +74,7 @@ export default function FichaEjercicio({ ejercicio }) {
     let vigente = true
     setCargando(true)
 
-    obtenerReferencia(ejercicio?.nombre)
+    obtenerReferencia(ejercicio?.nombre, ejercicio?.db_id)
       .then((ref) => {
         if (vigente) setReferencia(ref)
       })
@@ -37,7 +88,7 @@ export default function FichaEjercicio({ ejercicio }) {
     return () => {
       vigente = false
     }
-  }, [ejercicio?.nombre])
+  }, [ejercicio?.nombre, ejercicio?.db_id])
 
   const musculos = resolverMusculos(ejercicio, referencia)
   const principales = normalizarMusculos(ejercicio?.muscles).length
@@ -143,6 +194,53 @@ export default function FichaEjercicio({ ejercicio }) {
           <div>
             <p className="text-xs font-medium text-red-900 mb-0.5">Cuidado</p>
             <p className="text-sm text-red-800">{ejercicio.advertencias}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Regresiones y progresiones */}
+      {ejercicio?.variantes?.regresiones?.length > 0 && (
+        <div>
+          <p className="label-caps mb-2 flex items-center gap-1.5">
+            <TrendingDown size={13} className="text-primary" />
+            Regresiones — para dominar la base
+          </p>
+          <div className="space-y-2">
+            {ejercicio.variantes.regresiones.map((v) => (
+              <Variante
+                key={v.nombre}
+                variante={v}
+                tono={{ borde: 'border-primary/25', fondo: 'bg-primary-light/50 text-primary-dark' }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {ejercicio?.variantes?.progresiones?.length > 0 && (
+        <div>
+          <p className="label-caps mb-2 flex items-center gap-1.5">
+            <TrendingUp size={13} className="text-accent" />
+            Progresiones — para pulir técnica y fuerza
+          </p>
+          <div className="space-y-2">
+            {ejercicio.variantes.progresiones.map((v) => (
+              <Variante
+                key={v.nombre}
+                variante={v}
+                tono={{ borde: 'border-accent/25', fondo: 'bg-accent-light text-accent' }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {ejercicio?.variantes?.regresiones?.length > 0 && (
+        <div className="card bg-bg flex gap-2.5">
+          <Lightbulb size={16} className="text-accent flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-medium mb-0.5">Escalá el movimiento, no la intensidad</p>
+            <p className="text-xs text-text-muted leading-relaxed">{NOTA_ESCALADO}</p>
           </div>
         </div>
       )}

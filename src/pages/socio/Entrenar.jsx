@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { X, Dumbbell, Minus, Plus, Check, SkipForward } from 'lucide-react'
+import { X, Dumbbell, Minus, Plus, Check, SkipForward, Eye } from 'lucide-react'
+import FichaEjercicioModal from '../../components/ejercicios/FichaEjercicioModal'
+import ImagenEjecucion from '../../components/ejercicios/ImagenEjecucion'
+import MapaAnatomico from '../../components/ejercicios/MapaAnatomico'
+import { obtenerReferencia } from '../../lib/exerciseDb'
+import { normalizarMusculos, MUSCULOS_POR_GRUPO } from '../../lib/musculos'
  
 const COLORES_GRUPO = {
   pecho: 'bg-pecho',
@@ -32,6 +37,8 @@ export default function Entrenar() {
   const [descansando, setDescansando] = useState(false)
   const [segundosRestantes, setSegundosRestantes] = useState(0)
   const [duracionDescanso, setDuracionDescanso] = useState(90)
+  const [fichaAbierta, setFichaAbierta] = useState(false)
+  const [frames, setFrames] = useState(null)
  
   useEffect(() => {
     cargarRutina()
@@ -45,6 +52,20 @@ export default function Entrenar() {
     }
   }, [indexEjercicio, ejercicios])
  
+  // Fotos de ejecución del ejercicio en curso
+  useEffect(() => {
+    const actual = ejercicios[indexEjercicio]?.ejercicio
+    if (!actual) return
+    let vigente = true
+    setFrames(null)
+    obtenerReferencia(actual.nombre, actual.db_id)
+      .then((ref) => vigente && setFrames(ref?.frames || []))
+      .catch(() => vigente && setFrames([]))
+    return () => {
+      vigente = false
+    }
+  }, [indexEjercicio, ejercicios])
+
   useEffect(() => {
     if (!descansando) return
     if (segundosRestantes <= 0) {
@@ -201,6 +222,9 @@ export default function Entrenar() {
     (serieActual - 1)
   const seriesTotalesTodas = ejercicios.reduce((acc, e) => acc + e.series_sugeridas, 0)
   const progresoPct = (seriesCompletadas / seriesTotalesTodas) * 100
+  const musculosActuales = normalizarMusculos(ejercicioActual.ejercicio?.muscles).length
+    ? normalizarMusculos(ejercicioActual.ejercicio.muscles)
+    : MUSCULOS_POR_GRUPO[ejercicioActual.ejercicio?.grupo_muscular] || []
  
   if (descansando) {
     const progresoDescanso = ((duracionDescanso - segundosRestantes) / duracionDescanso) * 100
@@ -287,23 +311,52 @@ export default function Entrenar() {
         </div>
       </div>
       <main className="flex-1 max-w-md mx-auto w-full p-6">
-        {ejercicioActual.ejercicio?.imagen_url ? (
-          <img
-            src={ejercicioActual.ejercicio.imagen_url}
-            alt={ejercicioActual.ejercicio.nombre}
-            className="w-44 h-44 rounded-2xl object-cover mx-auto mb-4 border border-border shadow-sm"
-          />
-        ) : (
-          <div className={'w-20 h-20 ' + COLORES_GRUPO[ejercicioActual.ejercicio?.grupo_muscular] + ' rounded-2xl flex items-center justify-center mx-auto mb-4'}>
-            <Dumbbell size={36} className="text-text" />
-          </div>
-        )}
+        {/* Ejecución + músculo trabajado, para ver la técnica sin salir del entrenamiento */}
+        <div className="flex justify-center gap-3 mb-4">
+          {ejercicioActual.ejercicio?.imagen_url ? (
+            <img
+              src={ejercicioActual.ejercicio.imagen_url}
+              alt={ejercicioActual.ejercicio.nombre}
+              className="w-40 h-40 rounded-2xl object-cover border border-border shadow-sm"
+            />
+          ) : frames === null ? (
+            <div className="w-40 h-40 rounded-2xl bg-surface border border-border flex items-center justify-center">
+              <div className="w-6 h-6 border-2 border-border border-t-primary rounded-full animate-spin" />
+            </div>
+          ) : frames.length > 0 ? (
+            <ImagenEjecucion
+              frames={frames}
+              alt={ejercicioActual.ejercicio?.nombre}
+              className="w-40 h-40 rounded-2xl border border-border shadow-sm"
+            />
+          ) : (
+            <div className={'w-40 h-40 ' + COLORES_GRUPO[ejercicioActual.ejercicio?.grupo_muscular] + ' rounded-2xl flex items-center justify-center'}>
+              <Dumbbell size={44} className="text-text" />
+            </div>
+          )}
+
+          {musculosActuales.length > 0 && (
+            <div className="w-24 h-40 rounded-2xl bg-surface border border-border overflow-hidden flex flex-col">
+              <p className="text-[9px] label-caps text-center pt-1.5">Músculo</p>
+              <MapaAnatomico musculos={musculosActuales} className="flex-1 w-full" />
+            </div>
+          )}
+        </div>
+
         <h1 className="text-2xl font-serif font-bold text-center mb-1">
           {ejercicioActual.ejercicio?.nombre}
         </h1>
-        <p className="text-sm text-text-muted text-center capitalize mb-4">
+        <p className="text-sm text-text-muted text-center capitalize mb-3">
           {ejercicioActual.ejercicio?.grupo_muscular}
         </p>
+
+        <button
+          onClick={() => setFichaAbierta(true)}
+          className="mx-auto mb-4 flex items-center gap-1.5 text-sm text-primary font-medium hover:underline"
+        >
+          <Eye size={15} />
+          Ver cómo se hace
+        </button>
         <div className="card bg-bg border-border mb-5">
           <div className="flex justify-around items-center text-center">
             <div>
@@ -427,6 +480,13 @@ export default function Entrenar() {
           {guardando ? 'Guardando...' : 'Completar serie'}
         </button>
       </div>
+
+      {fichaAbierta && ejercicioActual.ejercicio && (
+        <FichaEjercicioModal
+          ejercicio={ejercicioActual.ejercicio}
+          onClose={() => setFichaAbierta(false)}
+        />
+      )}
     </div>
   )
 }
