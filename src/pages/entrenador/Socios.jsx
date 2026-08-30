@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Users, Search, X, TrendingUp, ClipboardCheck } from 'lucide-react'
+import { Users, Search, X, TrendingUp, ClipboardCheck, CalendarDays } from 'lucide-react'
 import AsignarRutinaModal from '../../components/layout/AsignarRutinaModal'
 
 const COLORES_AVATAR = [
@@ -155,13 +155,10 @@ export default function Socios() {
           {sociosFiltrados.map((socio) => {
             const asignaciones = asignacionesPorSocio[socio.id] || []
             return (
-              <div
-                key={socio.id}
-                className="card flex items-start gap-4"
-              >
+              <div key={socio.id} className="card">
                 <button
                   onClick={() => setSocioAsignando(socio)}
-                  className="flex items-start gap-4 flex-1 min-w-0 text-left"
+                  className="flex items-start gap-4 w-full text-left"
                 >
                   <div className={`w-12 h-12 ${obtenerColorAvatar(socio.id)} rounded-full flex items-center justify-center flex-shrink-0`}>
                     <span className="font-bold text-sm text-text">
@@ -194,20 +191,27 @@ export default function Socios() {
                   </div>
                 </button>
 
-                <div className="flex flex-col gap-1.5 flex-shrink-0">
+                <div className="grid grid-cols-3 gap-1.5 mt-3 pt-3 border-t border-border">
+                  <button
+                    onClick={() => navigate(`/socios/${socio.id}/semana`)}
+                    className="flex flex-col items-center gap-1 py-2 rounded-lg bg-bg border border-border text-text-muted hover:border-primary hover:text-primary transition-colors"
+                  >
+                    <CalendarDays size={16} />
+                    <span className="text-[10px] font-medium">Semana</span>
+                  </button>
                   <button
                     onClick={() => navigate(`/socios/${socio.id}/progreso`)}
-                    className="w-9 h-9 rounded-lg bg-primary-light flex items-center justify-center hover:bg-primary hover:text-white transition-colors text-primary"
-                    title="Ver progreso"
+                    className="flex flex-col items-center gap-1 py-2 rounded-lg bg-bg border border-border text-text-muted hover:border-primary hover:text-primary transition-colors"
                   >
                     <TrendingUp size={16} />
+                    <span className="text-[10px] font-medium">Progreso</span>
                   </button>
                   <button
                     onClick={() => navigate(`/socios/${socio.id}/evaluaciones`)}
-                    className="w-9 h-9 rounded-lg bg-accent-light flex items-center justify-center hover:bg-accent hover:text-white transition-colors text-accent"
-                    title="Evaluaciones"
+                    className="flex flex-col items-center gap-1 py-2 rounded-lg bg-bg border border-border text-text-muted hover:border-accent hover:text-accent transition-colors"
                   >
                     <ClipboardCheck size={16} />
+                    <span className="text-[10px] font-medium">Evaluación</span>
                   </button>
                 </div>
               </div>

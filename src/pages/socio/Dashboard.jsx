@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Dumbbell, ClipboardList, Play, StickyNote, Eye } from 'lucide-react'
+import { Dumbbell, ClipboardList, Play, StickyNote, Eye, Moon } from 'lucide-react'
 import FichaEjercicioModal from '../../components/ejercicios/FichaEjercicioModal'
 import MapaAnatomico from '../../components/ejercicios/MapaAnatomico'
 import { normalizarMusculos, MUSCULOS_POR_GRUPO } from '../../lib/musculos'
+import { DIAS, diaDeHoy, agruparPorDia, nombreDia } from '../../lib/semana'
 
 const COLORES_GRUPO = {
   pecho: 'bg-pecho',
@@ -34,6 +35,7 @@ export default function DashboardSocio() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [ejercicioViendo, setEjercicioViendo] = useState(null)
+  const [diaSeleccionado, setDiaSeleccionado] = useState(diaDeHoy())
 
   useEffect(() => {
     if (profile?.id) cargarMisRutinas()
@@ -41,6 +43,7 @@ export default function DashboardSocio() {
 
   useEffect(() => {
     if (rutinaSeleccionada?.rutina_id) cargarEjercicios(rutinaSeleccionada.rutina_id)
+    else setEjercicios([])
   }, [rutinaSeleccionada?.rutina_id])
 
   const cargarMisRutinas = async () => {
@@ -57,8 +60,14 @@ export default function DashboardSocio() {
 
       if (error) throw error
 
-      setAsignaciones(data || [])
-      if (data && data.length > 0) setRutinaSeleccionada(data[0])
+      const lista = data || []
+      setAsignaciones(lista)
+
+      // Arranca en lo de hoy; si hoy es descanso, cae en las rutinas sin dia fijo
+      const hoy = diaDeHoy()
+      const deHoy = lista.filter((a) => a.dia_semana === hoy)
+      const sinDiaFijo = lista.filter((a) => !a.dia_semana)
+      setRutinaSeleccionada(deHoy[0] || sinDiaFijo[0] || null)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -119,6 +128,17 @@ export default function DashboardSocio() {
     )
   }
 
+  const hoy = diaDeHoy()
+  const { porDia, sinDia } = agruparPorDia(asignaciones)
+  const hayCronograma = asignaciones.some((a) => a.dia_semana)
+  // Sin cronograma armado, el socio ve todas sus rutinas como antes
+  const rutinasDelDia = hayCronograma ? porDia[diaSeleccionado] : sinDia
+
+  const elegirDia = (n) => {
+    setDiaSeleccionado(n)
+    setRutinaSeleccionada(porDia[n][0] || null)
+  }
+
   return (
     <div className="p-6">
       <div className="mb-6">
@@ -126,14 +146,51 @@ export default function DashboardSocio() {
         <h1 className="text-2xl font-serif font-bold mt-1">{profile?.nombre}</h1>
       </div>
 
-      {/* Selector de rutinas (si tiene más de una) */}
-      {asignaciones.length > 1 && (
+      {/* Tira de la semana */}
+      {hayCronograma && (
         <div className="mb-4">
-          <p className="text-xs text-text-muted uppercase tracking-wider font-medium mb-2">
-            Elegí qué entrenás hoy
-          </p>
+          <p className="label-caps mb-2">Tu semana</p>
+          <div className="flex gap-1.5">
+            {DIAS.map((d) => {
+              const entrena = porDia[d.n].length > 0
+              const esHoy = d.n === hoy
+              const activo = d.n === diaSeleccionado
+              return (
+                <button
+                  key={d.n}
+                  onClick={() => elegirDia(d.n)}
+                  className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-lg border transition-colors ${
+                    activo
+                      ? 'bg-primary border-primary text-white'
+                      : entrena
+                        ? 'bg-primary-light/50 border-primary/25 text-primary-dark'
+                        : 'bg-surface border-border text-text-muted'
+                  }`}
+                >
+                  <span className="text-[10px] font-medium">{d.corto}</span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      activo ? 'bg-white' : entrena ? 'bg-primary' : 'bg-border'
+                    }`}
+                  />
+                  {esHoy && (
+                    <span className={`text-[8px] uppercase tracking-wide ${activo ? 'text-white/80' : 'text-primary'}`}>
+                      hoy
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Si el dia elegido tiene mas de una rutina, cual hacer */}
+      {rutinasDelDia.length > 1 && (
+        <div className="mb-4">
+          <p className="label-caps mb-2">Elegí cuál entrenás</p>
           <div className="flex gap-2 overflow-x-auto pb-2 -mx-6 px-6 scrollbar-hide">
-            {asignaciones.map((a) => (
+            {rutinasDelDia.map((a) => (
               <button
                 key={a.id}
                 onClick={() => setRutinaSeleccionada(a)}
@@ -150,11 +207,30 @@ export default function DashboardSocio() {
         </div>
       )}
 
+      {/* Dia de descanso */}
+      {hayCronograma && rutinasDelDia.length === 0 && (
+        <div className="card text-center py-10 mb-4">
+          <div className="w-14 h-14 bg-espalda rounded-2xl flex items-center justify-center mx-auto mb-3">
+            <Moon size={24} className="text-text" />
+          </div>
+          <p className="font-medium mb-1">
+            {diaSeleccionado === hoy ? 'Hoy descansás' : `${nombreDia(diaSeleccionado)} es descanso`}
+          </p>
+          <p className="text-sm text-text-muted max-w-xs mx-auto">
+            El descanso es parte del entrenamiento. Tocá otro día para ver qué te toca.
+          </p>
+        </div>
+      )}
+
       {/* Card de la rutina seleccionada */}
       {rutinaSeleccionada && (
         <div className="bg-secondary text-white rounded-xl p-5 mb-6">
           <p className="text-xs uppercase tracking-wider text-white/60 mb-1">
-            {asignaciones.length === 1 ? 'Tu rutina' : 'Entrenamiento de hoy'}
+            {!hayCronograma
+              ? 'Tu rutina'
+              : diaSeleccionado === hoy
+                ? 'Entrenamiento de hoy'
+                : nombreDia(diaSeleccionado)}
           </p>
           <h2 className="text-xl font-serif font-bold">{rutinaSeleccionada.rutina.nombre}</h2>
           {rutinaSeleccionada.rutina.descripcion && (
@@ -171,11 +247,13 @@ export default function DashboardSocio() {
         </div>
       )}
 
+      {rutinaSeleccionada && (
       <p className="text-xs text-text-muted uppercase tracking-wider font-medium mb-3">
         Ejercicios
       </p>
+      )}
 
-      {ejercicios.length === 0 ? (
+      {!rutinaSeleccionada ? null : ejercicios.length === 0 ? (
         <div className="card text-center py-8">
           <p className="text-sm text-text-muted">
             Esta rutina todavía no tiene ejercicios.
@@ -233,7 +311,7 @@ export default function DashboardSocio() {
         </div>
       )}
 
-      {ejercicios.length > 0 && (
+      {rutinaSeleccionada && ejercicios.length > 0 && (
         <button
           className="btn-primary flex items-center justify-center gap-2"
           onClick={() => navigate(`/entrenar/${rutinaSeleccionada.rutina_id}`)}

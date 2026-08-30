@@ -14,6 +14,7 @@ import Progreso from './pages/socio/Progreso'
 import ProgresoSocio from './pages/entrenador/ProgresoSocio'
 import EvaluacionesSocio from './pages/entrenador/EvaluacionesSocio'
 import ImportarEjercicios from './pages/entrenador/ImportarEjercicios'
+import PlanSemanal from './pages/entrenador/PlanSemanal'
 
 export default function App() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/historial" element={<Historial />} />
           <Route path="/sesion/:sesionId" element={<DetalleSesion />} />
           <Route path="/progreso" element={<Progreso />} />
+          <Route path="/socios/:socioId/semana" element={<PlanSemanal />} />
           <Route path="/socios/:socioId/progreso" element={<ProgresoSocio />} />
           <Route path="/socios/:socioId/evaluaciones" element={<EvaluacionesSocio />} />
         </Route>
