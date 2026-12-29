@@ -2,67 +2,10 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { ArrowLeft, Ruler, Activity, Plus, X, ClipboardCheck } from 'lucide-react'
-
-const GRUPOS_ANTRO = [
-  {
-    titulo: 'Básicas',
-    campos: [
-      { key: 'peso_kg', label: 'Peso', unidad: 'kg' },
-      { key: 'altura_cm', label: 'Altura', unidad: 'cm' },
-    ],
-  },
-  {
-    titulo: 'Composición corporal',
-    campos: [
-      { key: 'grasa_pct', label: 'Grasa corporal', unidad: '%' },
-      { key: 'masa_muscular_kg', label: 'Masa muscular', unidad: 'kg' },
-    ],
-  },
-  {
-    titulo: 'Perímetros',
-    campos: [
-      { key: 'per_pecho_cm', label: 'Pecho', unidad: 'cm' },
-      { key: 'per_cintura_cm', label: 'Cintura', unidad: 'cm' },
-      { key: 'per_cadera_cm', label: 'Cadera', unidad: 'cm' },
-      { key: 'per_brazo_cm', label: 'Brazo', unidad: 'cm' },
-      { key: 'per_muslo_cm', label: 'Muslo', unidad: 'cm' },
-      { key: 'per_pantorrilla_cm', label: 'Pantorrilla', unidad: 'cm' },
-    ],
-  },
-  {
-    titulo: 'Pliegues cutáneos',
-    campos: [
-      { key: 'pliegue_tricipital_mm', label: 'Tricipital', unidad: 'mm' },
-      { key: 'pliegue_subescapular_mm', label: 'Subescapular', unidad: 'mm' },
-      { key: 'pliegue_suprailiaco_mm', label: 'Suprailíaco', unidad: 'mm' },
-      { key: 'pliegue_abdominal_mm', label: 'Abdominal', unidad: 'mm' },
-    ],
-  },
-]
-
-const TESTS_FUNCIONALES = [
-  { tipo: 'Flexiones máximas', unidad: 'reps' },
-  { tipo: 'Sentadillas máximas', unidad: 'reps' },
-  { tipo: 'Plancha', unidad: 'seg' },
-  { tipo: 'Tocar puntas de pie', unidad: 'cm' },
-  { tipo: 'Movilidad de hombro', unidad: 'cm' },
-  { tipo: 'Caminata/trote 6 minutos', unidad: 'm' },
-  { tipo: 'Burpees en 1 minuto', unidad: 'reps' },
-]
-
-function formatearFecha(fechaStr) {
-  return new Date(fechaStr).toLocaleDateString('es-AR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-function calcularIMC(peso, altura) {
-  if (!peso || !altura) return null
-  const alturaM = altura / 100
-  return (peso / (alturaM * alturaM)).toFixed(1)
-}
+import EvolucionCorporal from '../../components/evaluaciones/EvolucionCorporal'
+import {
+  GRUPOS_ANTRO, TESTS_FUNCIONALES, calcularIMC, formatearFecha,
+} from '../../lib/antropometria'
 
 export default function EvaluacionesSocio() {
   const { socioId } = useParams()
@@ -390,20 +333,14 @@ export default function EvaluacionesSocio() {
         </div>
       )}
 
-      {/* Historial antropométrico */}
+      {/* Evolución + historial antropométrico */}
       {tab === 'antro' && (
-        evalAntro.length === 0 ? (
-          <div className="card text-center py-12">
-            <div className="w-16 h-16 bg-hombros rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Ruler size={28} className="text-text" />
-            </div>
-            <p className="font-medium mb-1">Sin mediciones todavía</p>
-            <p className="text-sm text-text-muted max-w-xs mx-auto">
-              Cargá la primera medición para empezar a seguir la evolución física de {socio?.nombre}.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
+        <>
+          <EvolucionCorporal evaluaciones={evalAntro} nombreSocio={socio?.nombre} />
+
+          {evalAntro.length > 0 && (
+          <div className="space-y-3 mt-6">
+            <p className="label-caps">Todas las mediciones</p>
             {evalAntro.map((ev) => {
               const imc = calcularIMC(ev.peso_kg, ev.altura_cm)
               return (
@@ -437,7 +374,8 @@ export default function EvaluacionesSocio() {
               )
             })}
           </div>
-        )
+          )}
+        </>
       )}
 
       {/* Historial funcional */}
