@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext, Link } from 'react-router-dom'
+import { useOutletContext, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Dumbbell, ClipboardList, Users, TrendingUp, Activity } from 'lucide-react'
+import { cargarUltimasSesiones, diasDesde, estadoDeSocio } from '../../lib/constancia'
+import SociosAusentes from '../../components/socios/SociosAusentes'
+
+// "Nunca entrenó" no tiene días, pero va al fondo de la lista igual.
+function diasParaOrdenar(socio) {
+  return socio.dias === null ? Number.MAX_SAFE_INTEGER : socio.dias
+}
 
 export default function DashboardEntrenador() {
   const { profile } = useOutletContext()
+  const navigate = useNavigate()
   const [stats, setStats] = useState({ socios: 0, rutinas: 0, sesionesSemana: 0 })
+  const [ausentes, setAusentes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -21,7 +30,7 @@ export default function DashboardEntrenador() {
       inicioSemana.setHours(0, 0, 0, 0)
 
       const [sociosRes, rutinasRes, sesionesRes] = await Promise.all([
-        supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('rol', 'socio').eq('active', true),
+        supabase.from('profiles').select('id, nombre, apellido').eq('rol', 'socio').eq('active', true),
         supabase.from('rutinas').select('id', { count: 'exact', head: true }),
         supabase.from('sesiones').select('id', { count: 'exact', head: true }).eq('completada', true).gte('fecha', inicioSemana.toISOString()),
       ])
@@ -30,11 +39,25 @@ export default function DashboardEntrenador() {
       if (rutinasRes.error) throw rutinasRes.error
       if (sesionesRes.error) throw sesionesRes.error
 
+      const socios = sociosRes.data || []
       setStats({
-        socios: sociosRes.count || 0,
+        socios: socios.length,
         rutinas: rutinasRes.count || 0,
         sesionesSemana: sesionesRes.count || 0,
       })
+
+      // Quiénes dejaron de venir, del que hace más que no aparece al que menos.
+      const ultimas = await cargarUltimasSesiones(socios.map((s) => s.id))
+      const flojos = socios
+        .map((s) => {
+          const dias = diasDesde(ultimas[s.id])
+          return { ...s, dias, estado: estadoDeSocio(dias) }
+        })
+        .filter((s) => s.estado.id !== 'al-dia')
+        // Los que nunca entrenaron van primero: son los que se van a perder.
+        .sort((a, b) => diasParaOrdenar(b) - diasParaOrdenar(a))
+
+      setAusentes(flojos)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -104,6 +127,16 @@ export default function DashboardEntrenador() {
           </div>
         </div>
       </div>
+
+      {/* Quién dejó de venir. Un socio que falta dos semanas rara vez vuelve
+          solo, así que es lo primero que el profe tiene que ver. */}
+      {!loading && !error && stats.socios > 0 && (
+        <div className="mb-6">
+          <p className="label-caps mb-3">Quién no viene</p>
+
+          <SociosAusentes ausentes={ausentes} onVerSocio={(s) => navigate(`/socios/${s.id}/progreso`)} />
+        </div>
+      )}
 
       <p className="label-caps mb-3">Accesos rápidos</p>
 

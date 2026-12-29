@@ -3,16 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Users, Search, X, TrendingUp, ClipboardCheck, CalendarDays } from 'lucide-react'
 import AsignarRutinaModal from '../../components/layout/AsignarRutinaModal'
-
-const COLORES_AVATAR = [
-  'bg-pecho',
-  'bg-espalda',
-  'bg-piernas',
-  'bg-hombros',
-  'bg-brazos',
-  'bg-core',
-  'bg-cardio',
-]
+import { cargarUltimasSesiones, diasDesde, textoDiasDesde, estadoDeSocio } from '../../lib/constancia'
+import { obtenerColorAvatar, obtenerIniciales } from '../../lib/perfil'
 
 const OBJETIVO_COLORES = {
   fuerza: 'bg-pecho',
@@ -20,15 +12,6 @@ const OBJETIVO_COLORES = {
   resistencia: 'bg-piernas',
   funcional: 'bg-hombros',
   otro: 'bg-border',
-}
-
-function obtenerColorAvatar(id) {
-  const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-  return COLORES_AVATAR[hash % COLORES_AVATAR.length]
-}
-
-function obtenerIniciales(nombre, apellido) {
-  return `${nombre?.[0] || ''}${apellido?.[0] || ''}`.toUpperCase()
 }
 
 export default function Socios() {
@@ -40,6 +23,8 @@ export default function Socios() {
   const [error, setError] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [socioAsignando, setSocioAsignando] = useState(null)
+  // Mapa: socio_id -> fecha de su ultimo entrenamiento (o null)
+  const [ultimasSesiones, setUltimasSesiones] = useState({})
 
   useEffect(() => {
     cargarDatos()
@@ -74,6 +59,8 @@ export default function Socios() {
         mapa[a.socio_id].push(a)
       })
       setAsignacionesPorSocio(mapa)
+
+      setUltimasSesiones(await cargarUltimasSesiones((sociosData || []).map((s) => s.id)))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -154,6 +141,8 @@ export default function Socios() {
         <div className="space-y-2">
           {sociosFiltrados.map((socio) => {
             const asignaciones = asignacionesPorSocio[socio.id] || []
+            const dias = diasDesde(ultimasSesiones[socio.id])
+            const estado = estadoDeSocio(dias)
             return (
               <div key={socio.id} className="card">
                 <button
@@ -168,6 +157,10 @@ export default function Socios() {
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate">
                       {socio.nombre} {socio.apellido}
+                    </p>
+                    <p className="text-xs text-text-muted flex items-center gap-1.5 mt-0.5">
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${estado.color}`} />
+                      {textoDiasDesde(dias)}
                     </p>
                     {asignaciones.length === 0 ? (
                       <p className="text-xs text-text-muted">Sin rutinas asignadas</p>

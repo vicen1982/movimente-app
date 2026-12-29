@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Dumbbell, ClipboardList, Play, StickyNote, Eye, Moon } from 'lucide-react'
 import FichaEjercicioModal from '../../components/ejercicios/FichaEjercicioModal'
 import MapaAnatomico from '../../components/ejercicios/MapaAnatomico'
 import { normalizarMusculos, MUSCULOS_POR_GRUPO } from '../../lib/musculos'
-import { DIAS, diaDeHoy, agruparPorDia, nombreDia } from '../../lib/semana'
+import { diaDeHoy, agruparPorDia, nombreDia } from '../../lib/semana'
+import { resumenConstancia } from '../../lib/constancia'
+import Constancia from '../../components/progreso/Constancia'
 
 const COLORES_GRUPO = {
   pecho: 'bg-pecho',
@@ -36,6 +38,7 @@ export default function DashboardSocio() {
   const [error, setError] = useState('')
   const [ejercicioViendo, setEjercicioViendo] = useState(null)
   const [diaSeleccionado, setDiaSeleccionado] = useState(diaDeHoy())
+  const [sesiones, setSesiones] = useState([])
 
   useEffect(() => {
     if (profile?.id) cargarMisRutinas()
@@ -45,6 +48,11 @@ export default function DashboardSocio() {
     if (rutinaSeleccionada?.rutina_id) cargarEjercicios(rutinaSeleccionada.rutina_id)
     else setEjercicios([])
   }, [rutinaSeleccionada?.rutina_id])
+
+  const resumen = useMemo(
+    () => resumenConstancia(sesiones, asignaciones),
+    [sesiones, asignaciones]
+  )
 
   const cargarMisRutinas = async () => {
     try {
@@ -62,6 +70,18 @@ export default function DashboardSocio() {
 
       const lista = data || []
       setAsignaciones(lista)
+
+      // Para la racha alcanza con las fechas; el detalle vive en Historial.
+      const { data: sesionesData, error: errorSesiones } = await supabase
+        .from('sesiones')
+        .select('fecha')
+        .eq('socio_id', profile.id)
+        .eq('completada', true)
+        .order('fecha', { ascending: false })
+        .limit(200)
+
+      if (errorSesiones) throw errorSesiones
+      setSesiones(sesionesData || [])
 
       // Arranca en lo de hoy; si hoy es descanso, cae en las rutinas sin dia fijo
       const hoy = diaDeHoy()
@@ -146,44 +166,14 @@ export default function DashboardSocio() {
         <h1 className="text-2xl font-serif font-bold mt-1">{profile?.nombre}</h1>
       </div>
 
-      {/* Tira de la semana */}
-      {hayCronograma && (
-        <div className="mb-4">
-          <p className="label-caps mb-2">Tu semana</p>
-          <div className="flex gap-1.5">
-            {DIAS.map((d) => {
-              const entrena = porDia[d.n].length > 0
-              const esHoy = d.n === hoy
-              const activo = d.n === diaSeleccionado
-              return (
-                <button
-                  key={d.n}
-                  onClick={() => elegirDia(d.n)}
-                  className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-lg border transition-colors ${
-                    activo
-                      ? 'bg-primary border-primary text-white'
-                      : entrena
-                        ? 'bg-primary-light/50 border-primary/25 text-primary-dark'
-                        : 'bg-surface border-border text-text-muted'
-                  }`}
-                >
-                  <span className="text-[10px] font-medium">{d.corto}</span>
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      activo ? 'bg-white' : entrena ? 'bg-primary' : 'bg-border'
-                    }`}
-                  />
-                  {esHoy && (
-                    <span className={`text-[8px] uppercase tracking-wide ${activo ? 'text-white/80' : 'text-primary'}`}>
-                      hoy
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      <Constancia
+        resumen={resumen}
+        porDia={porDia}
+        hayCronograma={hayCronograma}
+        diaSeleccionado={diaSeleccionado}
+        onElegirDia={elegirDia}
+      />
+
 
       {/* Si el dia elegido tiene mas de una rutina, cual hacer */}
       {rutinasDelDia.length > 1 && (

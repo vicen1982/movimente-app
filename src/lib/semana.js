@@ -33,3 +33,10 @@ export function agruparPorDia(asignaciones = []) {
 
   return { porDia, sinDia }
 }
+
+// Lunes a las 00:00 de la semana en la que cae esa fecha.
+export function inicioDeSemana(fecha = new Date()) {
+  const f = new Date(fecha)
+  const diff = f.getDate() - (diaDeHoy(f) - 1)
+  return new Date(f.getFullYear(), f.getMonth(), diff)
+}
