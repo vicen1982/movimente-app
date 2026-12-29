@@ -1,10 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
-import { Dumbbell, Ruler } from 'lucide-react'
+import { Dumbbell, Ruler, StickyNote } from 'lucide-react'
 import ProgresoFuerza from '../../components/progreso/ProgresoFuerza'
 import EvolucionCorporal from '../../components/evaluaciones/EvolucionCorporal'
 import { formatearFecha, GRUPOS_ANTRO, calcularIMC } from '../../lib/antropometria'
+
+// Lo que el profe escribe en las evaluaciones lo lee el socio, asi que se
+// muestra como un mensaje suyo y no como una observacion al pie.
+function NotaDelProfe({ texto, conTitulo }) {
+  return (
+    <div className="mt-3 pt-3 border-t border-border flex items-start gap-2">
+      <StickyNote size={14} className="text-primary flex-shrink-0 mt-0.5" />
+      <div className="min-w-0">
+        {conTitulo && <p className="text-[10px] label-caps text-primary">Nota de tu entrenador</p>}
+        <p className="text-xs text-text-muted">{texto}</p>
+      </div>
+    </div>
+  )
+}
 
 export default function Progreso() {
   const { profile } = useOutletContext()
@@ -114,11 +128,7 @@ export default function Progreso() {
                         </div>
                       ))}
                   </div>
-                  {ultima.notas && (
-                    <p className="text-xs text-text-muted italic mt-3 pt-3 border-t border-border">
-                      {ultima.notas}
-                    </p>
-                  )}
+                  {ultima.notas && <NotaDelProfe texto={ultima.notas} conTitulo />}
                 </div>
               </div>
             )}
@@ -129,15 +139,18 @@ export default function Progreso() {
                 <p className="label-caps mb-2">Tus tests</p>
                 <div className="space-y-2">
                   {tests.map((t) => (
-                    <div key={t.id} className="card flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate">{t.tipo}</p>
-                        <p className="text-xs text-text-muted">{formatearFecha(t.fecha)}</p>
+                    <div key={t.id} className="card">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-sm truncate">{t.tipo}</p>
+                          <p className="text-xs text-text-muted">{formatearFecha(t.fecha)}</p>
+                        </div>
+                        <p className="text-xl font-bold flex-shrink-0">
+                          {t.resultado}{' '}
+                          <span className="text-xs font-normal text-text-muted">{t.unidad}</span>
+                        </p>
                       </div>
-                      <p className="text-xl font-bold flex-shrink-0">
-                        {t.resultado}{' '}
-                        <span className="text-xs font-normal text-text-muted">{t.unidad}</span>
-                      </p>
+                      {t.notas && <NotaDelProfe texto={t.notas} />}
                     </div>
                   ))}
                 </div>

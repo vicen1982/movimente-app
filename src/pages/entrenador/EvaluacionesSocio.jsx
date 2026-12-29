@@ -229,14 +229,17 @@ export default function EvaluacionesSocio() {
           ))}
 
           <div className="mb-4">
-            <p className="label-caps mb-2">Notas</p>
+            <p className="label-caps mb-2">Nota para el socio</p>
             <textarea
               value={formAntro.notas || ''}
               onChange={(e) => setFormAntro({ ...formAntro, notas: e.target.value })}
               className="input-field resize-none"
               rows={2}
-              placeholder="Observaciones del entrenador..."
+              placeholder="Ej: Bajaste 3 cm de cintura, seguí así."
             />
+            <p className="text-xs text-text-muted mt-1">
+              Esto lo lee el socio en su pantalla de Progreso.
+            </p>
           </div>
 
           {formAntro.peso_kg && formAntro.altura_cm && (
@@ -317,14 +320,17 @@ export default function EvaluacionesSocio() {
           </div>
 
           <div className="mb-4">
-            <p className="label-caps mb-2">Notas</p>
+            <p className="label-caps mb-2">Nota para el socio</p>
             <textarea
               value={formFunc.notas}
               onChange={(e) => setFormFunc({ ...formFunc, notas: e.target.value })}
               className="input-field resize-none"
               rows={2}
-              placeholder="Observaciones..."
+              placeholder="Ej: Mejoraste la técnica, falta profundidad."
             />
+            <p className="text-xs text-text-muted mt-1">
+              Esto lo lee el socio en su pantalla de Progreso.
+            </p>
           </div>
 
           <button onClick={guardarFunc} disabled={guardando} className="btn-primary">
