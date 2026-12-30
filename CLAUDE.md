@@ -399,12 +399,16 @@ Antes de proponer un cambio importante, verificar:
 
 ## 🎯 13. Pendientes conocidos (no resueltos al momento)
 
-- 🐛 **Bug pendiente:** En algún archivo (probablemente `Layout.jsx` o `index.html`) el nombre de la app aparece como "Mover" en lugar de "Movimente". Buscar `Mover` en todo el proyecto y reemplazar.
-- 🆕 **Feature recién agregada:** `Progreso.jsx` (página de récords por ejercicio). Verificar coherencia visual con el resto.
+- ⚠️ **Riesgo del piloto:** Supabase plan gratuito **pausa el proyecto solo tras 7 días sin uso**. Cuando pasa, el dominio deja de resolver y la app tira "failed to fetch": parece rota. Ya ocurrió dos veces (dic 2026). Se reanuda a mano desde el dashboard de Supabase; el plan Pro lo elimina.
 - 📚 **Falta:** Manual de mantenimiento para vicen.
 - 🚀 **Próximo:** Migrar al dominio propio cuando Movimente lo decida (actual: vercel.app).
 
+### Resueltos
+
+- ~~Bug "Mover" en lugar de "Movimente"~~ → **falsa alarma.** Se buscó en todo el proyecto (dic 2026) y el único match es el verbo *mover* dentro de la descripción del Push Press, que está bien escrito.
+- ~~`Progreso.jsx` recién agregada, verificar coherencia visual~~ → hecho. Hoy es un contenedor de pestañas (Fuerza / Cuerpo) y el contenido vive en `components/progreso/` y `components/evaluaciones/`.
+
 ---
 
-**Última actualización:** Junio 2026
+**Última actualización:** Diciembre 2026
 **Mantenido por:** Vicen + Claude
